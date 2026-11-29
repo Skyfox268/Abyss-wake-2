@@ -1,7 +1,4 @@
-from dataclasses import dataclass
 from typing import Dict, List
-from jeu.entities.character import Character
-from jeu.entities.enemy import Enemy
 
 class Entity:
     def __init__(self, name: str, hp: int, defense: int, attack: int):
@@ -32,11 +29,6 @@ class Entity:
     def attack(self, target: 'Entity') -> int:
         damage_dealt = target.take_damage(self.attack)
         return damage_dealt
-
-    @property
-    def defense(self, target: 'Entity') -> int:
-        damage_blocked = target.take_damage(self.defense)
-        return damage_blocked
 
     def play_turn(self, target: 'Entity') -> Dict[str, int]:
         damage_dealt = self.attack(target)

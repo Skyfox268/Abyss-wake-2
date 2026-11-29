@@ -3,9 +3,11 @@ from rich.panel import Panel
 from rich.columns import Columns
 from rich.layout import Layout
 from typing import Callable
-from affichage import Affichage
-from game_classes import Character, Enemy, Item
-from model import SaveDB, ScoreDB
+from jeu.ui.affichage import Affichage
+from jeu.entities.character import Character
+from jeu.entities.enemy import Enemy
+from jeu.items.item import Item
+from jeu.models import SaveDB, ScoreDB
 OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer"]
 OPTIONS_ECRAN_TITRE = ["Nouvelle Partie",
                        "Charger Partie", "Leaderboard", "Quitter"]
@@ -172,7 +174,7 @@ def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy])
 
 		details = Affichage.create_info_box(
 			titre="Projection des degats pour la cible",
-			info=str(perso.ProjectDamage(ennemis[index])),
+			info=str(perso.project_damage(ennemis[index])),
 			box_color="magenta",
 			text_color="white"
 		)

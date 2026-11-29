@@ -3,9 +3,9 @@ from jeu.entities.entity import Entity
 from jeu.items.item import Item
 
 class Character(Entity):
-    def __init__(self, name: str, hp: int, max_hp: int, defense: int, attack: int, equipement: List["Item"]):
+    def __init__(self, name: str, hp: int, max_hp: int, defense: int, attack: int, equipement: List["Item"]= None):
         super().__init__(name, hp, max_hp, defense, attack)
-        self.equipement = equipement
+        self.equipement = equipement if equipement is not None else []
     
     def equip_item(self, item: "Item"):
         if not self.is_slot_avaible(item.item_type):
