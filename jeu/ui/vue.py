@@ -33,7 +33,6 @@ def create_columns(cols) -> Layout:
 def details_objet(objet: Item) -> str:
 	lignes = [
 		objet.name,
-		objet.description,
 		f"Type : {objet.item_type}",
 		f"Rareté : {objet.rarity}",
 	]

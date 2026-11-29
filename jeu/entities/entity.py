@@ -1,15 +1,15 @@
 from typing import Dict, List
 
 class Entity:
-    def __init__(self, name: str, hp: int, defense: int, attack: int):
+    def __init__(self, name: str, hp: int, max_hp: int, defense: int, attack: int):
         self.name = name
         self.hp = hp
-        self.max_hp = hp
+        self.max_hp = max_hp
         self.defense = defense
-        self.attack = attack
+        self.attack_stat = attack
 
     def __str__(self):
-        return f"{self.name} (HP: {self.hp}/{self.max_hp}, Defense: {self.defense}, Attack: {self.attack})"
+        return f"{self.name} (HP: {self.hp}/{self.max_hp}, Defense: {self.defense}, Attack: {self.attack_stat})"
 
     def is_alive(self) -> bool:
         return self.hp > 0
@@ -25,9 +25,8 @@ class Entity:
         self.hp += actual_heal
         return actual_heal
     
-    @property
     def attack(self, target: 'Entity') -> int:
-        damage_dealt = target.take_damage(self.attack)
+        damage_dealt = target.take_damage(self.attack_stat)
         return damage_dealt
 
     def play_turn(self, target: 'Entity') -> Dict[str, int]:

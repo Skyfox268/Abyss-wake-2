@@ -5,7 +5,6 @@ from rich.live import Live
 from rich.console import Console
 import readchar
 
-
 SPECIAL_KEYS = {
     readchar.key.UP: "UP",
     readchar.key.DOWN: "DOWN",

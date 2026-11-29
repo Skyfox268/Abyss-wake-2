@@ -5,12 +5,26 @@ from pymongo import MongoClient
 from jeu.vague import Vague
 from jeu.ui.affichage import Affichage
 from jeu.ui.vue import VueLeaderboard, VueChargerSauvegarde
+from jeu.entities.enemy import Enemy
 
 class Game:
     def __init__(self, player: Player):
         self.player = player
         self.mongo_client = MongoClient()
-        self.vague = Vague(1, [])
+        self.vague = Vague(
+            1,
+            [
+                Enemy(
+                    name=enemy.name,
+                    hp=enemy.hp,
+                    max_hp=enemy.hp,
+                    attack=enemy.attack,
+                    defense=enemy.defense,
+                    dropable=[],
+                )
+                for enemy in EnemyList[:2]
+            ],
+        )
 
     def save_game(self):
         save_data = SaveDB(
@@ -25,26 +39,29 @@ class Game:
             for character in self.player.team],
             monsters=[
                 MonsterSaveDB(
-                    name=monster.name,
-                    hp=monster.hp
+                    name=enemy.name,
+                    hp=enemy.hp
                 )
-                for enemy in self.vague.ennemis,
+                for enemy in self.vague.ennemis
             ],
             inventaire=self.player.inventory,
         )
 
         return save_data
 
-    def load_game(self, player_name: str):
+    def load_game(self, player_name: str= ""):
         saves = []
         Affichage.display_vue(VueChargerSauvegarde(saves), max_index= len(saves) or 1)
 
 
     def launch_game(self):
-        if not self.player.is_alive():
-            print(f"{self.player.name} est mort. La partie est terminée.")
+        while self.player.is_team_alive():
+            self.vague.pick_enemies()
+            self.vague.play_vague(self.player)
 
-        return self.vague.play_vague(self.player)
+            if self.player.is_team_alive():
+                self.player.score += 10
+                self.vague.vague_actuel += 1
 
     def show_leaderboard(self):
         try:

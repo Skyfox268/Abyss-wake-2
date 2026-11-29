@@ -3,12 +3,12 @@ from jeu.items.item import Item
 from jeu.entities.entity import Entity
 
 class Consumable(Item):
-    def __init__(self, name: str, description: str, drop_rate: int, rarity: str, item_type: str, stats: Dict[str, int]):
-        super().__init__(name, description, drop_rate, rarity, item_type, stats)
+    def __init__(self, name: str, drop_rate: int, rarity: str, item_type: str, stats: Dict[str, int]):
+        super().__init__(name, drop_rate, rarity, item_type, stats)
 
 
     def is_consumable(self) -> bool:
-        if self.item_type == "consumable":
+        if self.item_type in ("consumable", "consommable"):
             return True
         return False
     

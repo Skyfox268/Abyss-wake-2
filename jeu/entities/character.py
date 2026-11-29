@@ -29,7 +29,7 @@ class Character(Entity):
         return None
 
     def project_damage(self, target: 'Entity') -> int:
-        projected_damage = max(self.attack - target.defense, 1)
+        projected_damage = max(self.attack_stat - target.defense, 1)
         return projected_damage
 
     def play_turn(self, target: 'Entity') -> Dict[str, int]:

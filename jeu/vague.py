@@ -3,6 +3,9 @@ from jeu.entities.character import Character
 from jeu.entities.enemy import Enemy
 from jeu.player import Player
 from jeu.ui.affichage import Affichage
+from jeu.db.db_init import VagueList, DifficultyList, ItemListDict, RarityList
+from jeu.items.consumable import Consumable
+from jeu.items.equipable import Equipable
 from jeu.ui.vue import (
     OPTIONS_TOUR,
     VueTourJoueur,
@@ -18,8 +21,47 @@ class Vague:
         self.vague_actuel = vague_actuel
         self.ennemis = ennemis
 
-    def pick_enemies(self, enemy: "Enemy") -> None:
-        self.ennemis.append(enemy)
+
+    def creer_objets(self, drop_names: List[str]):
+        taux = {rarity["name"]: rarity["drop_rate"] for rarity in RarityList}
+        items_by_name = {item["name"]: item for item in ItemListDict}
+        dropable_items = []
+        for name in drop_names:
+            item_data = items_by_name.get(name)
+            if not item_data:
+                continue
+            cls = Consumable if item_data["consumable"] else Equipable
+            dropable_items.append(
+                cls(
+                    name=item_data["name"],
+                    rarity=item_data["rarity"],
+                    item_type=item_data["item_type"],
+                    drop_rate=taux.get(item_data["rarity"], 0),
+                    stats = item_data["effect"],
+                ))
+            return dropable_items
+
+    def pick_enemies(self) -> None:
+        diff = self.get_difficulty()
+        palier = ((self.vague_actuel - 1) % 30) +1
+
+        enemy_palier = VagueList[-1]["monsters"]
+        for vague in VagueList:
+            if vague["start_number"] <= palier <= vague["end_number"]:
+                enemy_palier = vague["monsters"]
+                break
+
+        self.ennemis = [
+            Enemy(
+                name=enemy_data["name"],
+                hp = int(enemy_data["hp"] * diff["health_multiplier"]),
+                max_hp = int(enemy_data["hp"] * diff["health_multiplier"]),
+                attack = int(enemy_data["attack"] * diff["attack_multiplier"]),
+                defense = int(enemy_data["defense"] * diff["defense_multiplier"]),
+                dropable= self.creer_objets(enemy_data["dropable"]),
+            )
+            for enemy_data in enemy_palier
+        ]
 
     def action_attaquer(self, player: Player, character: Character) -> List[str]:
         cible_choisie = Affichage.display_vue(
@@ -36,6 +78,12 @@ class Vague:
         if not target_enemy.is_alive():
             message.append(f"{target_enemy.name} est mort.")
             self.ennemis.remove(target_enemy)
+            loot = target_enemy.drop_loot()
+            if loot:
+                player.inventory.extend(loot)
+                message.append(f"{target_enemy.name} a laissé tomber : {', '.join(item.name for item in loot)}.")
+            else:
+                message.append(f"{target_enemy.name} n'a rien laissé tomber.")
         return message
 
     def action_utiliser_objet(self, player: Player, character: Character) -> List[str]:
@@ -103,9 +151,11 @@ class Vague:
                     max_index=1,
                 )
 
-    def get_difficulty(self, difficulty: int) -> None:
-        for difficulty in DifficultyDB:
-            if difficulty["lab"] == vague_actuel//10:
+    def get_difficulty(self) -> dict:
+        lap = min((self.vague_actuel -1) // 10 + 1, len(DifficultyList))
+        for difficulty in DifficultyList:
+            if difficulty["lap"] == lap:
                 return difficulty
+        return DifficultyList[-1]
 
 
