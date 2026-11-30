@@ -13,7 +13,7 @@ class Equipable(Item):
         return False
 
     def use(self, entity) -> None:
-        entity.equip_item(self)
+        return entity.equip_item(self)
 
 
 

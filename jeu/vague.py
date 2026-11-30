@@ -110,7 +110,7 @@ class Vague:
         player.use_item(objet, target_character)
         return [f"{character.name} utilise {objet.name} sur {target_character.name}."]
 
-    def tour_equipe(self, player: Player) -> List[str]:
+    def tour_equipe(self, player: Player) -> tuple[List[str], bool]:
         events = []
         for character in player.team:
             if not character.is_alive() or not self.ennemis:
@@ -124,9 +124,11 @@ class Vague:
                 events.extend(self.action_attaquer(player, character))
             elif action_choisie == 1:
                 events.extend(self.action_utiliser_objet(player, character))
-            else:
+            elif action_choisie == 2:
                 events.append(f"{character.name} passe son tour.")
-        return events
+            elif action_choisie == 3 or action_choisie is None:
+                return events, False
+        return events, True
 
     def tour_ennemis(self, player: Player) -> List[str]:
         events = []
@@ -144,12 +146,17 @@ class Vague:
 
     def play_vague(self, player: Player):
         while self.ennemis and player.is_team_alive():
-            events = self.tour_equipe(player) + self.tour_ennemis(player)
+            events_equipe, doit_continuer = self.tour_equipe(player)
+            if not doit_continuer:
+                return False
+    
+            events = events_equipe + self.tour_ennemis(player)
             if events:
                 Affichage.display_vue(
                     VueInfoTour(player.team, "\n".join(events), self.ennemis),
                     max_index=1,
                 )
+        return True
 
     def get_difficulty(self) -> dict:
         lap = min((self.vague_actuel -1) // 10 + 1, len(DifficultyList))

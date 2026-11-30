@@ -17,7 +17,7 @@ CharacterList = [CharacterDB.__dict__() for CharacterDB in [
 	CharacterDB(name="Nécromancien", hp=75, defense=4, attack=24),
 	CharacterDB(name="Barde", hp=85, defense=6, attack=15),
 	CharacterDB(name="Samouraï", hp=100, defense=10, attack=21),
-	CharacterDB(name="Templier", hp=115, defense=14, attack=16)
+	CharacterDB(name="Templier", hp=200, defense=14, attack=16)
 ]]
 
 
@@ -217,7 +217,7 @@ difficulty.drop()
 Vagues.drop()
 Items.drop()
 rarities.drop()
-Saves.drop()
+#Saves.drop()
 
 
 Characters.insert_many(CharacterList)
@@ -227,7 +227,7 @@ difficulty.insert_many(DifficultyList)
 Vagues.insert_many(VagueList)
 Items.insert_many(ItemListDict)
 rarities.insert_many(RarityList)
-Saves.insert_many(SavesList)
+#Saves.insert_many(SavesList)
 
 
 for name in database.list_collection_names():

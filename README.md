@@ -1,101 +1,64 @@
+# Jeu RPG — Tour par Tour
 
-#######################  LOGIQUE PRINCIPALE DU JEU ############################
+Jeu de rôle en ligne de commande développé en Python avec MongoDB.
 
-######### AFFICHAGE DU DEBUT ########
+## Prérequis
 
-Message de bienvenu du jeu 
-Règles
-Afficher menu avec 3 choix possibles
-lancement des choix :
-    demander choix a user
-    si choix player valide:
-        on lance le menu et on retourne le choix fais par le user
+- Python 3.11+
+- MongoDB démarré localement
 
-Menu des choix:
-    Si choix user est de jouer:
-        on demande pseudo a l'aide de ask_pseudo
-        et on start_game
-    si choix est leaderboard:
-        on affiche leaderboard
-    et sinon choix est quitter
-        quitter game
+```bash
+pip install rich readchar pymongo
+```
 
-pseudo_valide : 
-    verification de validité:
-        valide
-    pas valide
+## Lancement
 
-choix_valide :
-    verification;
-        valide
-    pas valide
+```bash
+# 1. Initialiser la base de données (première fois uniquement)
+python -m jeu.db.db_init
 
+# 2. Lancer le jeu
+python -m jeu.main_final
+```
 
-###########  MENU DES HEROS ###########
+## Contrôles
 
-on recupere les heros dans la base de données:
-    on les montres a user:
-        tant que team pas complete et choix de user est valide parmis les heros:
-            inserer heros dans la liste chosen_heros
-            retourner les heros choisis lorsque team complete fin boucle
+| Touche | Action |
+|--------|--------|
+| `↑` / `↓` | Naviguer |
+| `Entrée` | Valider |
+| `Échap` | Annuler |
 
-    montrer team complete a user:
-        recuperer la liste finis
-        afficher en console
+## Structure
 
-team_choice_valide:
-    input du choix
-    si choix est chiffre et choix compris dans intervalle:
-        valide
-    pas valide
+```
+Jeu_BDD/
+├── jeu/
+│   ├── main_final.py       # Point d'entrée
+│   ├── game.py             # Logique globale (save, load, leaderboard)
+│   ├── player.py           # Joueur (équipe, inventaire)
+│   ├── vague.py            # Vagues et tours de combat
+│   ├── models.py           # Modèles de données (SaveDB, ScoreDB…)
+│   ├── entities/
+│   │   ├── entity.py       # Classe de base (HP, attaque, défense)
+│   │   ├── character.py    # Personnage jouable
+│   │   └── enemy.py        # Ennemi (drop de loot)
+│   ├── items/
+│   │   ├── item.py         # Classe de base Item
+│   │   ├── consumable.py   # Potion, élixir…
+│   │   └── equipable.py    # Arme, armure, accessoire
+│   ├── ui/
+│   │   ├── affichage.py    # Moteur d'affichage (Rich + clavier)
+│   │   └── vue.py          # Toutes les vues (menus, combat…)
+│   └── db/
+│       └── db_init.py      # Initialisation MongoDB
+└── README.md
+```
 
-team_complete:
-    si longeur de team est egale a maximum hero possibles:
-        team complete (true)
-    team pas finis
+## Fonctionnalités
 
-
-##############   CHOISIR MONSTRE #############
-
-choisir_monstre:
-    on recupere monstre dans la bdd
-    on en pioche un de facon random
-    on le retourne
-
-
-##############    BOUCLE DE JEU COMBAT    ####################
-
-lancer le combat:
-    lancer un round aleatoirement:
-        choisir un monstre aleatoire = choisir_monstre
-        combattre(team et monstre):
-            tant que la team est vivante et tant que un monstre est présent (vivant):
-                on peux lancer combat
-                attaquer le monstre:
-                    afficher vie monstre
-                    afficher vie et degat de hero
-                    vie monstre = vie monstre - degat hero
-                    on verifie si le monstre est mort ou pas:
-                        si vie monstre <= 0:
-                            monstre mort
-                        sinon
-                            monstre pas mort
-                Seulement si le monstre pas mort -> nous attaque:
-                    afficher vie hero
-                    afficher vie et degat de monstre
-                    vie hero = vie hero - degat monstre
-                    on verifie si hero mort ou pas:
-                        si vie hero <= 0:
-                            hero mort
-                            switch_hero:
-                                recuperer liste de hero
-                                piocher un hero dans la liste et le remplacer
-                        sinon continuer combat:
-                            relancer un round aleatoirement:
-                            repeter la boucle a l'infini
-                            comptez vague:
-                                si monstre mort:
-                                ajouter 1 a vague
-
-
-
+- Choisir une équipe de 3 personnages
+- Combat au tour par tour contre des vagues d'ennemis
+- Inventaire et équipement récupérés sur les ennemis
+- Sauvegarde et chargement de partie
+- Leaderboard des scores

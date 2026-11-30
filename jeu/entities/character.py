@@ -8,9 +8,15 @@ class Character(Entity):
         self.equipement = equipement if equipement is not None else []
     
     def equip_item(self, item: "Item"):
+        removed_item = None
         if not self.is_slot_avaible(item.item_type):
-            raise ValueError(f"Slot '{item.item_type}' est déja occupé.")
+            equipped_item = self.get_equipement(item.item_type)
+            if equipped_item is None:
+                raise ValueError(f"Aucun objet équipé dans le slot {item.item_type}.")
+            self.unequip_item(equipped_item)
+            removed_item = equipped_item
         self.equipement.append(item)
+        return removed_item
 
     def unequip_item(self, item: "Item"):
         if item in self.equipement:

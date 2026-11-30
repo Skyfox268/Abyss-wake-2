@@ -33,8 +33,10 @@ class Player:
 
     def use_item(self, item: Item, target: Entity) -> None:
         if item in self.inventory:
-            item.use(target)
+            removed_item = item.use(target)
             self.inventory.remove(item)
+            if removed_item is not None:
+                self.inventory.append(removed_item)
         else:
             raise ValueError(f"{item.name} n'est pas présent dans l'inventaire du joueur {self.name}.")
 

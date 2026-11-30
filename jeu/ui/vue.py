@@ -8,9 +8,8 @@ from jeu.entities.character import Character
 from jeu.entities.enemy import Enemy
 from jeu.items.item import Item
 from jeu.models import SaveDB, ScoreDB
-OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer"]
-OPTIONS_ECRAN_TITRE = ["Nouvelle Partie",
-                       "Charger Partie", "Leaderboard", "Quitter"]
+OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer","Sauvegarder et quitter"]
+OPTIONS_ECRAN_TITRE = ["Nouvelle Partie", "Charger Partie", "Leaderboard", "Quitter"]
 OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
 
 
@@ -48,7 +47,7 @@ def details_sauvegarde(sauvegarde: SaveDB) -> str:
 	lignes += ["", "Monstres"]
 	lignes += [f"{monstre.name} - PV {monstre.hp}" for monstre in sauvegarde.monsters]
 	lignes += ["", "Inventaire"]
-	lignes += [objet.name for objet in sauvegarde.inventaire] or ["Vide"]
+	lignes += [objet.name if hasattr(objet, "name") else str(objet) for objet in sauvegarde.inventaire] or ["Vide"]
 	return "\n".join(lignes)
 
 

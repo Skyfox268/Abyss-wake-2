@@ -27,37 +27,47 @@ class Game:
         )
 
     def save_game(self):
-        save_data = SaveDB(
-            player_name=self.player.name,
-            score=self.player.score,
-            equipe=[
-                CharacterSaveDB(
-                    name=character.name,
-                    hp=character.hp,
-                    equipement=character.equipement,
-                )
-            for character in self.player.team],
-            monsters=[
-                MonsterSaveDB(
-                    name=enemy.name,
-                    hp=enemy.hp
-                )
-                for enemy in self.vague.ennemis
+        stats_game = {
+            "player_name": self.player.name,
+            "score": self.player.score,
+            "current_vague": self.vague.vague_actuel,
+            "equipe": [
+                {
+                    "name": member.name,
+                    "hp": member.hp,
+                    "max_hp": member.max_hp,
+                    "attack": member.attack_stat,
+                    "defense": member.defense,
+                    "equipement": [item.name for item in member.equipement],
+                }
+                for member in self.player.team
             ],
-            inventaire=self.player.inventory,
+            "monsters": [
+                {"name": enemy.name, "hp": enemy.hp}
+                for enemy in self.vague.ennemis
+                if enemy.is_alive()
+            ],
+            "inventaire": [item.name for item in self.player.inventory],
+        }
+
+        self.mongo_client["game_db"]["saves"].replace_one(
+            
+            {"player_name": self.player.name},
+            stats_game,
+            upsert=True,
         )
 
-        return save_data
-
-    def load_game(self, player_name: str= ""):
-        saves = []
-        Affichage.display_vue(VueChargerSauvegarde(saves), max_index= len(saves) or 1)
-
+    def load_game(self):
+        pass
 
     def launch_game(self):
         while self.player.is_team_alive():
             self.vague.pick_enemies()
-            self.vague.play_vague(self.player)
+            doit_continuer = self.vague.play_vague(self.player)
+
+            if not doit_continuer:
+                self.save_game()
+                return
 
             if self.player.is_team_alive():
                 self.player.score += 10
