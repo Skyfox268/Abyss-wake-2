@@ -21,8 +21,6 @@ CharacterList = [CharacterDB.__dict__() for CharacterDB in [
 ]]
 
 
-print("CharacterList initialized.")
-print(CharacterList)
 ItemList = [
 	Item(name="Potion de soin", item_type="consommable",
 	     rarity="commune", effect={"hp": 50}, consumable=True),
@@ -146,15 +144,13 @@ DifficultyList = [difficulty.__dict__() for difficulty in [
 	Difficulty(lap=10, health_multiplier=6.0, attack_multiplier=4.2,
 	           defense_multiplier=2.8, item_multiplier=1.8)
 ]]
-print("Initializing database...")
+
 client: pymongo.MongoClient = pymongo.MongoClient(os.getenv("MONGO_URL"))
-print("Connected to MongoDB.")
-print("Selecting database...")
 database = client["game_db"]
-print("Database selected.")
 
 
-print("Selecting collections...")
+
+
 Characters = database["characters"]
 Monsters = database["monsters"]
 Scores = database["scores"]
@@ -211,7 +207,7 @@ SavesList = [save.__dict__() for save in [
 ]]
 
 
-print("Dropping existing collections...")
+
 
 
 Characters.drop()
@@ -223,7 +219,7 @@ Items.drop()
 rarities.drop()
 Saves.drop()
 
-print("Inserting documents...")
+
 Characters.insert_many(CharacterList)
 Monsters.insert_many(EnemyListDict)
 Scores.insert_many(ScoresList)
@@ -233,6 +229,6 @@ Items.insert_many(ItemListDict)
 rarities.insert_many(RarityList)
 Saves.insert_many(SavesList)
 
-print("Database populated:")
+
 for name in database.list_collection_names():
 	print(f"  {name}: {database[name].count_documents({})} documents")

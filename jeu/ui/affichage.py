@@ -37,10 +37,17 @@ class Affichage:
 	console = Console()
 
 	@classmethod
+	def clear_console(cls):
+		cls.console.file.write("\033[3J")
+		cls.console.file.flush()
+		cls.console.clear()
+
+	@classmethod
 	def display_vue(cls, vue: Callable, max_index=1):
 		if max_index <= 0:
 			max_index = 1
 		index_actuel = 0
+		cls.clear_console()
 		with Live(vue(index_actuel), console=cls.console, refresh_per_second=20, transient=True) as live:
 			while True:
 				touche = readchar.readkey()
@@ -57,6 +64,7 @@ class Affichage:
 
 	@classmethod
 	def demander_input(cls, prompt: str) -> str:
+		cls.clear_console()
 		return cls.console.input(prompt)
 
 	BOX_HEIGHT = 20

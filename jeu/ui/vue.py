@@ -15,7 +15,7 @@ OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
 
 
 def create_columns(cols) -> Layout:
-	layout = Layout()
+	layout = Layout(size=Affichage.BOX_HEIGHT)
 
 	# Ratios selon le nombre de colonnes (1, 2 ou 3)
 	ratios = {1: [1], 2: [1, 1], 3: [2, 3, 2]}[len(cols)]
