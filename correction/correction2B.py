@@ -536,7 +536,13 @@ choix = recuperer_choix_utilisateur(["Option 1", "Option 2", "Option 3"])
 print(f"Vous avez choisi l'option {choix}")
 
 
+def est_equipe_complete(equipe):
+	# une equipe est complete si elle contient 3 membres
+	return len(equipe) >= 3
+
 # Besoin la liste des personnages de la DB
+
+
 def creer_equipe(liste_personnages_db):
 	# creer la variable equipe vide
 	equipe = []
@@ -582,5 +588,3 @@ def determiner_personnages_disponibles(liste_personnages_db, equipe):
 			personnages_disponibles.append(personnage)
 	# renvoyer la liste des personnages disponibles
 	return personnages_disponibles
-
-

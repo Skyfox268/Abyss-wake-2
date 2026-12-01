@@ -1,3 +1,5 @@
+```Mermaid
+
 erDiagram
 	rarities ||--o{ Items : references
 	monstres_dropable }o--|| Monstres : references
