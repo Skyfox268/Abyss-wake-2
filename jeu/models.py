@@ -91,6 +91,23 @@ class SaveDB:
             "inventaire": [item.name for item in self.inventaire]
         }
 
+    def find_all(self,mongo_client) -> List["SaveDB"]:
+        saves_collection = mongo_client["game_db"]["saves"]
+        saves_data = saves_collection.find()
+        saves_list = []
+        for save in saves_data:
+            equipe = [CharacterSaveDB(**char) for char in save.get("equipe", [])]
+            monsters = [MonsterSaveDB(**mon) for mon in save.get("monsters", [])]
+            inventaire = [Item(**item) for item in save.get("inventaire", [])]
+            saves_list.append(SaveDB(
+                player_name=save.get("player_name", ""),
+                score=save.get("score", 0),
+                equipe=equipe,
+                monsters=monsters,
+                inventaire=inventaire
+            ))
+        return saves_list
+
 
 @dataclass
 class Item:

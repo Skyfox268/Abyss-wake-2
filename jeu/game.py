@@ -58,7 +58,13 @@ class Game:
         )
 
     def load_game(self):
-        pass
+        save_data = SaveDB.find_all(self.mongo_client)
+
+        choix = Affichage.display_vue(
+            VueChargerSauvegarde(save_data), len(save_data))
+        self.player = save_data[choix]
+        self.vague = save_data[choix].vague
+
 
     def launch_game(self):
         while self.player.is_team_alive():
