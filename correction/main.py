@@ -1,4 +1,5 @@
 import os
+import sqlite3
 
 from pymongo import MongoClient
 
@@ -8,9 +9,9 @@ from vues import OPTIONS_ECRAN_TITRE, VueEcranTitre
 
 
 def main():
-    client = MongoClient(os.getenv("MONGO_URL"))
-    db = client["game_db"]
-    game = Game(Player("Joueur", 0, [], []), db, Vague(1, [], db))
+    db = (sqlite3.connect("Jeu_BDD.db"))
+    db.row_factory = sqlite3.Row  
+    game = Game(Player("Joueur", 0, [], []), client, Vague(1, [], client))
 
     try:
         while True:

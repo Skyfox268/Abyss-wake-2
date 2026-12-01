@@ -36,13 +36,19 @@ class CharacterDB:
 
     @classmethod
     def find_by_name(cls, db, name: str) -> Optional["CharacterDB"]:
-        result = db["characters"].find_one({"name": name})
-        return cls.from_dict(result) if result else None
+        row = db.execute(
+            "SELECT name, hp, defense, attack FROM characters WHERE name = ?", (name,),
+            ).fetchone()
+        
+        return cls.from_dict(dict(row)) if row else None
+
 
     @classmethod
     def find_all(cls, db) -> List["CharacterDB"]:
-        return [cls.from_dict(result) for result in db["characters"].find()]
-
+        row = db.execute(
+            "SELECT name, hp, defense, attack FROM characters ORDER BY id"
+        ).fetchall()
+        return [cls.from_dict(dict(r)) for r in row]
 
 @dataclass
 class MonsterDB:
@@ -74,12 +80,14 @@ class MonsterDB:
 
     @classmethod
     def find_all(cls, db) -> List["MonsterDB"]:
-        return [cls.from_dict(db, result) for result in db["monsters"].find()]
+        row = row.execute("SELECT * FROM monsters").fetchall()
+        return [cls.from_dict(db, r) for r in row]
+
 
     @classmethod
     def find_by_name(cls, db, name: str) -> Optional["MonsterDB"]:
-        result = db["monsters"].find_one({"name": name})
-        return cls.from_dict(db, result) if result else None
+        row = row.execute(f"SELECT * FROM monsters WHERE name = ?", (name,)).fetchone()
+        return cls.from_dict(db, row) if row else None
 
     def to_enemy(self, db, difficulty: "Difficulty") -> "Enemy":
         """Construit un ennemi de jeu avec les multiplicateurs du lap appliqués."""
@@ -114,12 +122,12 @@ class ScoreDB:
 
     @classmethod
     def get_leaderboard(cls, db, limit: int = 10) -> List["ScoreDB"]:
-        results = db["scores"].find().sort("score", -1).limit(limit)
-        return [cls.from_dict(result) for result in results]
+        row = row.execute("SELECT player_name, score FROM scores ORDER BY score DESC LIMIT ?", (limit,)).fetchall()
+        return [cls.from_dict(r) for r in row]
 
     def save(self, db) -> None:
-        db["scores"].insert_one(self.__dict__())
-
+        row = row.execute("INSERT OR REPLACE INTO scores (player_name, score) VALUES (?, ?)", (self.player_name, self.score))
+        db.commit()
 
 @dataclass
 class CharacterSaveDB:
