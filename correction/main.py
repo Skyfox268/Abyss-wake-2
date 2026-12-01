@@ -10,8 +10,10 @@ from vues import OPTIONS_ECRAN_TITRE, VueEcranTitre
 
 def main():
     db = (sqlite3.connect("Jeu_BDD.db"))
-    db.row_factory = sqlite3.Row  
-    game = Game(Player("Joueur", 0, [], []), client, Vague(1, [], client))
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+
+    game = Game(Player("Joueur", 0, [], []), db, Vague(1, [], db))
 
     try:
         while True:

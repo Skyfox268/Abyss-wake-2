@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from game_classes import Enemy, Equipable, Consumable
+    from game_classes import Enemy, Equipable, Consumable, Item
 
 
 @dataclass
@@ -68,26 +68,47 @@ class MonsterDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: Dict) -> "MonsterDB":
+    def from_dict(cls, db, data: Dict, dropable: List["Item"]) -> "MonsterDB":
         return cls(
             name=data["name"],
             hp=data["hp"],
             defense=data["defense"],
             attack=data["attack"],
-            dropable=[Item.get_from_name(db, item_name)
-                      for item_name in data.get("dropable", [])]
+            dropable=dropable,
         )
 
     @classmethod
+    #remplace ce que faisait anciennement from_dict, car on a besoin de récupérer les items dropables depuis la base
+    def _from_row(cls, db, row) -> "MonsterDB":
+        drop_rows = db.execute(
+            """
+            SELECT Items.name
+            FROM monstres_dropables
+            JOIN Items ON Items.id = monstres_dropables.id_item
+            WHERE monstres_dropables.id_monstre = ?
+            """,
+            (row["id"],)
+        ).fetchall()
+
+        drops = [Item.get_from_name(db, drop["name"]) for drop in drop_rows]
+        return cls.from_dict(db, dict(row), drops)
+
+    @classmethod
     def find_all(cls, db) -> List["MonsterDB"]:
-        row = row.execute("SELECT * FROM monsters").fetchall()
-        return [cls.from_dict(db, r) for r in row]
+        rows = db.execute(
+            "SELECT name, hp, attack, defense FROM Monstres ORDER BY id"
+        ).fetchall()
+        return [cls.from_row(db, row) for row in rows]
+    
 
 
     @classmethod
     def find_by_name(cls, db, name: str) -> Optional["MonsterDB"]:
-        row = row.execute(f"SELECT * FROM monsters WHERE name = ?", (name,)).fetchone()
-        return cls.from_dict(db, row) if row else None
+        row = db.execute(
+            "SELECT name, hp, defense, attack FROM Monstres WHERE name = ?", (name,),
+        ).fetchone()
+        return cls.from_row(db, row) if row else None
+
 
     def to_enemy(self, db, difficulty: "Difficulty") -> "Enemy":
         """Construit un ennemi de jeu avec les multiplicateurs du lap appliqués."""
@@ -100,10 +121,8 @@ class MonsterDB:
             max_hp=hp,
             attack=int(self.attack * difficulty.attack_multiplier),
             defense=int(self.defense * difficulty.defense_multiplier),
-            dropables=[item.to_game_item(db, difficulty.item_multiplier)
-                       for item in self.dropable]
+            dropables=[item.to_game_item(db, difficulty.item_multiplier) for item in self.dropable]
         )
-
 
 @dataclass
 class ScoreDB:
@@ -122,11 +141,33 @@ class ScoreDB:
 
     @classmethod
     def get_leaderboard(cls, db, limit: int = 10) -> List["ScoreDB"]:
-        row = row.execute("SELECT player_name, score FROM scores ORDER BY score DESC LIMIT ?", (limit,)).fetchall()
-        return [cls.from_dict(r) for r in row]
+        rows = db.execute(
+            """
+            SELECT player_name AS player_name,
+                   score."score" AS score
+            FROM scores
+            JOIN players ON players.id = scores.id_player
+            ORDER BY scores."score" DESC
+            LIMIT ?
+            """,
+            (limit,)
+        ).fetchall()
+        return [cls.from_dict(dict(row)) for row in rows]
+
 
     def save(self, db) -> None:
-        row = row.execute("INSERT OR REPLACE INTO scores (player_name, score) VALUES (?, ?)", (self.player_name, self.score))
+        player = db.execute(
+            "SELECT id FROM players WHERE name = ?",
+            (self.player_name,)
+        ).fetchone()
+
+        if player is None:
+            raise ValueError(f"Player '{self.player_name}' n'existe pas")
+
+        db.execute(
+            "INSERT INTO scores (id_player, score) VALUES (?, ?)",
+            (player["id"], self.score),
+        )
         db.commit()
 
 @dataclass
@@ -242,28 +283,53 @@ class Item:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Item":
+    def from_row(cls, row) -> "Item":
+        effect = {
+            stat: row[f"effect_{stat}"]
+            for stat in ["hp", "attack", "defense"]
+            if row[f"effect_{stat}"] is not None
+        }
+
         return cls(
-            name=data["name"],
-            item_type=data["item_type"],
-            rarity=data["rarity"],
-            effect=data["effect"],
-            consumable=data["consumable"]
+            name=row["name"],
+            item_type=row["item_type"],
+            rarity=row["rarity"],
+            effect=effect,
+            consumable=bool(row["consumable"])
         )
 
     @classmethod
     def get_drop_rate(cls, db, rarity: str) -> float:
-        rarity_record = db["rarities"].find_one({"name": rarity})
-        if rarity_record is None:
-            raise ValueError(f"Rareté inconnue : {rarity}")
-        return float(rarity_record.get("drop_rate", 0))
+        row = db.execute(
+            "SELECT drop_rate FROM rarities WHERE name = ?", (rarity,)
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Rareté '{rarity}' n'existe pas")
+        return row["drop_rate"]
 
     @classmethod
     def get_from_name(cls, db, name: str) -> "Item":
-        item_data = db["items"].find_one({"name": name})
-        if item_data is None:
-            raise ValueError(f"Item inconnu : {name}")
-        return cls.from_dict(item_data)
+        row = db.execute(
+            """
+            SELECT Items.name,
+                   Items.item_type,
+                   Items.consumable,
+                   rarities.name AS rarity,
+                   Effect.hp AS effect_hp,
+                   Effect.attack AS effect_attack,
+                   Effect.defense AS effect_defense,
+            FROM Items
+            JOIN rarities ON rarities.id = Items.id_rarity
+            LEFT JOIN Item_Effect ON Item_Effect.id_item = Items.id
+            LEFT JOIN Effect ON Effect.id = Item_Effect.id_effect
+            WHERE Items.name = ?
+            """,
+            (name,)
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Item '{name}' n'existe pas")
+        return cls.from_row(row)
+
 
     def to_game_item(self, db, item_multiplier: float = 1.0) -> "Equipable | Consumable":
         from game_classes import Consumable, Equipable
