@@ -29,8 +29,7 @@ def main():
             elif choix == 3 or choix is None:
                 quitter = True
             if quitter:
-                game.Exit(
-                )
+                game.Exit()
     finally:
         db.close()
 

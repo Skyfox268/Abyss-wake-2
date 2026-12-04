@@ -165,6 +165,11 @@ class Character(Entity):
         self.equipement.append(item)
         return removed_item
 
+    def __str__(self) -> str:
+        description = super().__str__()
+        equipment = ", ".join(item.name for item in self.equipement) or "Aucun"
+        return f"{description}\nÉquipement : {equipment}"
+
     def UnequipItem(self, item: Equipable) -> Equipable:
         self.equipement.remove(item)
         return item

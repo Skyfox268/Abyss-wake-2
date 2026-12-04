@@ -38,10 +38,17 @@ class Affichage:
 	console = Console()
 
 	@classmethod
+	def clear_console(cls):
+		cls.console.file.write("\033[3J")
+		cls.console.file.flush()
+		cls.console.clear()
+
+	@classmethod
 	def display_vue(cls, vue: Callable, max_index=1):
 		if max_index <= 0:
 			max_index = 1
 		index_actuel = 0
+		cls.clear_console()
 		with Live(vue(index_actuel), console=cls.console, refresh_per_second=20, transient=True) as live:
 			while True:
 				touche = readchar.readkey()
@@ -58,6 +65,7 @@ class Affichage:
 
 	@classmethod
 	def demander_input(cls, prompt: str) -> str:
+		cls.clear_console()
 		return cls.console.input(prompt)
 
 	BOX_HEIGHT = 20
@@ -90,20 +98,32 @@ class Affichage:
 	@classmethod
 	def create_select_box(cls, titre: str, items: List, index: int, box_color: str, text_color: str, hover_color: str) -> Panel:
 		texte = Text(justify="center")
-		dernier = len(items) - 1
-		for i, item in enumerate(items):
-			fin = "\n" if i < dernier else ""
+		visible_count = max(1, cls.BOX_HEIGHT - 8)
+		max_start = max(0, len(items) - visible_count)
+		start = max(0, min(index - visible_count // 2, max_start))
+		end = min(len(items), start + visible_count)
+
+		for i in range(start, end):
+			item = items[i]
+			fin = "\n" if i < end - 1 else ""
 			if i == index:
 				texte.append(f" ❯ {item} ❮ ", style=f"bold {hover_color} reverse")
 			else:
 				texte.append(f"   {item}   ", style=text_color)
 			texte.append(fin)
+		if not items:
+			texte.append("Aucun élément", style=text_color)
+
+		if items:
+			subtitle = f"[dim]↑/↓ naviguer • {start + 1}-{end}/{len(items)} • ⏎ valider[/dim]"
+		else:
+			subtitle = "[dim]Liste vide • ⏎ valider[/dim]"
 
 		return Panel(
 			texte,
 			title=f"[bold {box_color}]✦ {titre} ✦[/]",
 			title_align="center",
-			subtitle="[dim]↑/↓ naviguer • ⏎ valider[/dim]",
+			subtitle=subtitle,
 			subtitle_align="center",
 			border_style=box_color,
 			height=cls.BOX_HEIGHT,

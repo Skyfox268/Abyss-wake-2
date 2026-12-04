@@ -230,9 +230,46 @@ class SaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: Dict[str, Any]) -> "SaveDB":
-        pass
-    
+    def from_dict(cls, db, row) -> "SaveDB":
+        save_id = row["id"]
+        equipe = []
+        for char in db.execute(
+            """SELECT sc.id, c.name, sc.hp FROM save_characters sc
+                JOIN characters c ON c.id = sc.id_character
+                WHERE sc.id_save = ?""",
+            (save_id,)
+        ):
+            items = db.execute(
+                """SELECT i.name FROM save_character_equipements e
+                    JOIN items i ON i.id = e.id_item
+                    WHERE e.id_save_character = ?""",
+                (char["id"],)
+            ).fetchall()
+            equipe.append(CharacterSaveDB(
+                char["name"], char["hp"],
+                [Item.get_from_name(db, item["name"]) for item in items]
+            ))
+        monsters = [
+            MonsterSaveDB(mon["name"], mon["hp"])
+            for mon in db.execute(
+                """SELECT m.name, sm.hp FROM save_monsters sm
+                    JOIN monstres m ON m.id = sm.id_monster
+                    WHERE sm.id_save = ?""",
+                (save_id,)
+            )
+        ]
+        inventory_row = db.execute(
+            """SELECT i.name, si.quantity FROM save_inventaire si
+                JOIN items i ON i.id = si.id_item
+                WHERE si.id_save = ?""",
+            (save_id,)
+        ).fetchall()
+        inventaire = [
+            Item.get_from_name(db, item["name"])
+            for item in inventory_row for _ in range(item["quantity"])
+        ]
+        return cls(row["player_name"], row["score"], equipe, monsters, inventaire, row["vague_actuelle"])
+
     @classmethod
     def find_all(cls, db) -> List["SaveDB"]:
         rows = db.execute(
@@ -371,11 +408,6 @@ class SaveDB:
                 """,
                 (save_id, row["id"], quantity)
             )
-
-    @classmethod
-    def delete(cls, db, player_name: str) -> None:
-        db["saves"].delete_one({"player_name": player_name})
-
 
 @dataclass
 class Item:
