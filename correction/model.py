@@ -156,19 +156,21 @@ class ScoreDB:
 
 
     def save(self, db) -> None:
-        player = db.execute(
-            "SELECT id FROM players WHERE name = ?",
-            (self.player_name,)
-        ).fetchone()
-
-        if player is None:
-            raise ValueError(f"Player '{self.player_name}' n'existe pas")
-
-        db.execute(
-            'INSERT INTO scores (id_player, "score") VALUES (?, ?)',
-            (player["id"], self.score),
-        )
-        db.commit()
+        with db:
+            player = db.execute(
+                "SELECT id FROM players WHERE name = ?", (self.player_name,),
+            ).fetchone()
+            if player is None:
+                player_id = db.execute(
+                    "INSERT INTO players (name) VALUES (?)", (self.player_name,),
+                ).lastrowid
+            else:
+                player_id = player["id"]
+            db.execute(
+                "INSERT INTO scores (id_player, score) VALUES (?, ?)",
+                (player_id, self.score),
+            )
+        
 
 @dataclass
 class CharacterSaveDB:
@@ -252,12 +254,31 @@ class SaveDB:
         return cls.from_dict(db, result) if result else None
 
     def save(self, db) -> None:
-        # Une seule sauvegarde par joueur : on écrase l'ancienne
-        db["saves"].replace_one(
-            {"player_name": self.player_name},
-            self.__dict__(),
-            upsert=True
-        )
+        with db:
+            player_id = self._get_or_create_player(db)
+            save_id = self._get_or_create_save(db, player_id)
+            self._clear_save_data(db, save_id)
+            self._save_team(db, save_id)
+            self._save_monsters(db, save_id)
+            self._save_inventory(db, save_id)
+
+    def _get_or_create_player(self, db) -> int:
+        pass
+
+    def _get_or_create_save(self, db, player_id: int) -> int:
+        pass
+
+    def _clear_save_data(self, db, save_id: int) -> None:
+        pass
+
+    def _save_team(self, db, save_id: int) -> None:
+        pass
+
+    def _save_monsters(self, db, save_id: int) -> None: 
+        pass
+
+    def _save_inventory(self, db, save_id: int) -> None:
+        pass
 
     @classmethod
     def delete(cls, db, player_name: str) -> None:
