@@ -167,7 +167,9 @@ class Character(Entity):
 
     def __str__(self) -> str:
         description = super().__str__()
-        equipment = ", ".join(item.name for item in self.equipement) or "Aucun"
+        if not self.equipement:
+            return description
+        equipment = ", ".join(item.name for item in self.equipement)
         return f"{description}\nÉquipement : {equipment}"
 
     def UnequipItem(self, item: Equipable) -> Equipable:

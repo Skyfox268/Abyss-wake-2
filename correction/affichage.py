@@ -107,7 +107,9 @@ class Affichage:
 			item = items[i]
 			fin = "\n" if i < end - 1 else ""
 			if i == index:
-				texte.append(f" ❯ {item} ❮ ", style=f"bold {hover_color} reverse")
+				texte.append("❯ ", style="bold yellow")
+				texte.append(str(item), style=text_color)
+				texte.append(" ❮", style="bold yellow")
 			else:
 				texte.append(f"   {item}   ", style=text_color)
 			texte.append(fin)
