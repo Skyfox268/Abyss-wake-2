@@ -231,27 +231,22 @@ class SaveDB:
 
     @classmethod
     def from_dict(cls, db, data: Dict[str, Any]) -> "SaveDB":
-        return cls(
-            player_name=data["player_name"],
-            score=data.get("score", 0),
-            vague_actuelle=data.get("vague_actuelle", 1),
-            equipe=[CharacterSaveDB.from_dict(db, char)
-                    for char in data.get("equipe", [])],
-            monsters=[MonsterSaveDB.from_dict(mon)
-                      for mon in data.get("monsters", [])],
-            inventaire=[Item.get_from_name(db, item_name)
-                        for item_name in data.get("inventaire", [])]
-        )
-
+        pass
+    
     @classmethod
     def find_all(cls, db) -> List["SaveDB"]:
-        return [cls.from_dict(db, result)
-                for result in db["saves"].find().sort("player_name", 1)]
+        rows = db.execute(
+            "SELECT s.id, p.name AS player_name, s.score, s.vague_actuelle FROM saves s JOIN players p ON p.id = s.id_player ORDER BY p.name",
+        ).fetchall()
+        return [cls.from_dict(db, row) for row in rows]
 
     @classmethod
     def find_by_player(cls, db, player_name: str) -> Optional["SaveDB"]:
-        result = db["saves"].find_one({"player_name": player_name})
-        return cls.from_dict(db, result) if result else None
+        row = db.execute(
+            "SELECT s.id, p.name AS player_name, s.score, s.vague_actuelle FROM saves s JOIN players p ON p.id = s.id_player WHERE p.name = ?",
+            (player_name,)
+        ).fetchone()
+        return cls.from_dict(db, row) if row else None
 
     def save(self, db) -> None:
         with db:
@@ -263,22 +258,119 @@ class SaveDB:
             self._save_inventory(db, save_id)
 
     def _get_or_create_player(self, db) -> int:
-        pass
+        row = db.execute(
+            "SELECT id FROM players WHERE name = ?", (self.player_name,),
+        ).fetchone()
+
+        if row:
+            return row["id"]
+
+        cursor = db.execute(
+            "INSERT INTO players (name) VALUES (?)", (self.player_name,),
+        )
+        return cursor.lastrowid
 
     def _get_or_create_save(self, db, player_id: int) -> int:
-        pass
+        row = db.execute(
+            "SELECT id FROM saves WHERE id_player = ?", (player_id,),
+        ).fetchone()
+
+        if row:
+            save_id = row["id"]
+            db.execute(
+                "UPDATE saves SET score = ?, vague_actuelle = ? WHERE id = ?",
+                (self.score, self.vague_actuelle, save_id),
+            )
+            return save_id
+
+        cursor = db.execute(
+            "INSERT INTO saves (id_player, score, vague_actuelle) VALUES (?, ?, ?)",
+            (player_id, self.score, self.vague_actuelle),
+        )
+        return cursor.lastrowid
 
     def _clear_save_data(self, db, save_id: int) -> None:
-        pass
+        db.execute(
+            """
+            DELETE FROM save_character_equipements WHERE id_save_character IN (
+                SELECT id FROM save_characters WHERE id_save = ?)
+            """,
+            (save_id,)
+        )
+        db.execute("DELETE FROM save_characters WHERE id_save = ?", (save_id,))
+        db.execute("DELETE FROM save_monsters WHERE id_save = ?", (save_id,))
+        db.execute("DELETE FROM save_inventaire WHERE id_save = ?", (save_id,))
 
     def _save_team(self, db, save_id: int) -> None:
-        pass
+        for character in self.equipe:
+            row = db.execute(
+                "SELECT id FROM characters WHERE name = ?", (character.name,),
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"Personnage '{character.name}' n'existe pas dans la base")
+            cursor = db.execute(
+                """
+                INSERT INTO save_characters (id_save, id_character, hp)
+                VALUES (?, ?, ?)
+                """,
+                (save_id, row["id"], character.hp)
+            )
+            save_character_id = cursor.lastrowid
+            for item in character.equipement:
+                item_row = db.execute(
+                    "SELECT id FROM Items WHERE name = ?", (item.name,),
+                ).fetchone()
+                if item_row is None:
+                    raise ValueError(f"Item '{item.name}' n'existe pas dans la base")
+                db.execute(
+                    """
+                    INSERT INTO save_character_equipements (id_save_character, id_item)
+                    VALUES (?, ?)
+                    """,
+                    (save_character_id, item_row["id"])
+                )
+
 
     def _save_monsters(self, db, save_id: int) -> None: 
-        pass
+        for monster in self.monsters:
+            name = monster.name
+            row  = db.execute(
+                "SELECT id FROM Monstres WHERE name = ?", (name,),
+            ).fetchone()
+            if row is None:
+                parts = name.split(" ", 1)
+                if len(parts) == 2 and parts[1].isdigit():
+                    row = db.execute(
+                        "SELECT id FROM Monstres WHERE name = ?", (parts[0],),
+                    ).fetchone()
+            if row is None:
+                raise ValueError(f"Monstre '{name}' n'existe pas dans la base")
+            db.execute(
+                """
+                INSERT INTO save_monsters (id_save, id_monster, hp)
+                VALUES (?, ?, ?)
+                """,
+                (save_id, row["id"], monster.hp)
+            )
 
     def _save_inventory(self, db, save_id: int) -> None:
-        pass
+        quantities = {}
+        for item in self.inventaire:
+            quantities[item.name] = quantities.get(item.name, 0) + 1
+
+        for name, quantity in quantities.items():
+            row = db.execute(
+                "SELECT id FROM Items WHERE name = ?", (name,),
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"Item '{name}' n'existe pas dans la base")
+            db.execute(
+                """
+                INSERT INTO save_inventaire (id_save, id_item, quantity)
+                VALUES (?, ?, ?)
+                """,
+                (save_id, row["id"], quantity)
+            )
 
     @classmethod
     def delete(cls, db, player_name: str) -> None:
