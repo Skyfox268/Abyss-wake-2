@@ -304,7 +304,10 @@ def VueChargerSauvegarde(sauvegardes: List) -> Callable:
 	def inner_VueChargerSauvegarde(index: int):
 		selected_box = Affichage.create_select_box(
 			titre="Charger une sauvegarde",
-			items=[f"{save.player_name} - {save.score}" for save in sauvegardes],
+			items=[
+				f"Sauvegarde {i + 1} - {save.player_name} - Score: {save.score} - Vague: {save.vague_actuelle}"
+				for i, save in enumerate(sauvegardes)
+			],
 			index=index,
 			box_color="blue",
 			text_color="white",

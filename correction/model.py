@@ -140,14 +140,14 @@ class ScoreDB:
         return cls(player_name=data["player_name"], score=data["score"])
 
     @classmethod
-    def get_leaderboard(cls, db, limit: int = 10) -> List["ScoreDB"]:
+    def get_leaderboard(cls, db, limit: int = 5) -> List["ScoreDB"]:
         rows = db.execute(
             """
             SELECT players.name AS player_name,
-                   scores."score " AS score
-            FROM scores
-            JOIN players ON players.id = scores.id_player
-            ORDER BY scores."score " DESC
+                   s.score AS score
+            FROM saves AS s
+            JOIN players ON players.id = s.id_player
+            ORDER BY s.score DESC
             LIMIT ?
             """,
             (limit,)
@@ -273,7 +273,7 @@ class SaveDB:
     @classmethod
     def find_all(cls, db) -> List["SaveDB"]:
         rows = db.execute(
-            "SELECT s.id, p.name AS player_name, s.score, s.vague_actuelle FROM saves s JOIN players p ON p.id = s.id_player ORDER BY p.name",
+            "SELECT s.id, p.name AS player_name, s.score, s.vague_actuelle FROM saves s JOIN players p ON p.id = s.id_player ORDER BY p.name, s.id DESC",
         ).fetchall()
         return [cls.from_dict(db, row) for row in rows]
 
@@ -288,7 +288,7 @@ class SaveDB:
     def save(self, db) -> None:
         with db:
             player_id = self._get_or_create_player(db)
-            save_id = self._get_or_create_save(db, player_id)
+            save_id = self._create_save(db, player_id)
             self._clear_save_data(db, save_id)
             self._save_team(db, save_id)
             self._save_monsters(db, save_id)
@@ -307,19 +307,7 @@ class SaveDB:
         )
         return cursor.lastrowid
 
-    def _get_or_create_save(self, db, player_id: int) -> int:
-        row = db.execute(
-            "SELECT id FROM saves WHERE id_player = ?", (player_id,),
-        ).fetchone()
-
-        if row:
-            save_id = row["id"]
-            db.execute(
-                "UPDATE saves SET score = ?, vague_actuelle = ? WHERE id = ?",
-                (self.score, self.vague_actuelle, save_id),
-            )
-            return save_id
-
+    def _create_save(self, db, player_id: int) -> int:
         cursor = db.execute(
             "INSERT INTO saves (id_player, score, vague_actuelle) VALUES (?, ?, ?)",
             (player_id, self.score, self.vague_actuelle),
@@ -431,7 +419,7 @@ class Item:
         effect = {
             stat: row[f"effect_{stat}"]
             for stat in ["hp", "attack", "defense"]
-            if row[f"effect_{stat}"] is not None
+            if row[f"effect_{stat}"] not in (None, 0)
         }
 
         return cls(

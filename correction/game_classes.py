@@ -148,7 +148,7 @@ class Character(Entity):
 
     @attack.setter
     def attack(self, value: int):
-        self._base_attack = value
+        self._base_attack = value - self._equipment_bonus("attack")
 
     @property
     def defense(self) -> int:
@@ -156,7 +156,7 @@ class Character(Entity):
 
     @defense.setter
     def defense(self, value: int):
-        self._base_defense = value
+        self._base_defense = value - self._equipment_bonus("defense")
 
     def EquipItem(self, item: Equipable) -> Equipable | None:
         removed_item: Equipable | None = None
@@ -443,8 +443,20 @@ class Game:
         self.vague = vague
 
     def _ask_player_name(self) -> str:
-        name = Affichage.demander_input("Entrez votre pseudo : ").strip()
-        return name or "Joueur"
+        ask = "Entrez le nom du joueur : "
+        while True:
+            name = Affichage.demander_input(ask).strip() or "Joueur"
+            existing = self.db.execute(
+                "SELECT 1 FROM players WHERE name = ?", (name,)
+            ).fetchone()
+            if existing:
+                ask = (
+                    "[bold red]Ce nom est déjà pris. Veuillez en choisir un autre :[/bold red] "
+                    "Choisissez un nom unique pour votre joueur.\n"
+                    "Entrez le nom du joueur : "
+                )
+                continue
+            return name
 
     def SaveGame(self):
         save_data = SaveDB(
