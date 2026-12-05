@@ -3,6 +3,7 @@ import random
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
+from rich.text import Text
 from affichage import Affichage
 from vues import (OPTIONS_TOUR, VueChargerSauvegarde, VueChoixCible, VueGameOver, VueInfoTour,
                   VueInventaire, VueLeaderboard, VueQuitter, VueSelectionCibleObjet,
@@ -36,15 +37,16 @@ class Equipable(Item):
 @dataclass
 class Consumable(Item):
     def Use(self, target: "Entity"):
-        for stat, value in self.stats.items():
-            if stat == "hp":
-                target.Heal(value)
-            elif stat == "attack":
-                target.attack += value
-            elif stat == "defense":
-                target.defense += value
-            else:
+        for stat in self.stats:
+            if stat not in {"hp", "attack", "defense"}:
                 raise ValueError(f"Statistique inconnue : {stat}")
+
+        if "hp" in self.stats:
+            target.Heal(self.stats["hp"])
+        if "attack" in self.stats:
+            target.attack += self.stats["attack"]
+        if "defense" in self.stats:
+            target.defense += self.stats["defense"]
 
 
 class Entity(ABC):
@@ -109,7 +111,9 @@ class Enemy(Entity):
             return
 
         damage = self.Attack(target)
-        message = f"{self.name} inflige {damage} points de dégâts à {target.name}"
+        message = Text(f"{self.name} inflige ")
+        message.append(str(damage), style="bold red")
+        message.append(f" points de dégâts à {target.name}")
         if not target.IsAlive():
             message += f"\n{target.name} est KO !"
         Affichage.display_vue(VueInfoTour(player.team, message, ennemies))
@@ -196,8 +200,11 @@ class Character(Entity):
             return False
         target = ennemies[action]
         damage = self.Attack(target)
+        message = Text(f"{self.name} inflige ")
+        message.append(str(damage), style="bold red")
+        message.append(f" points de dégâts à {target.name}")
         Affichage.display_vue(VueInfoTour(
-            player.team, f"{self.name} inflige {damage} points de dégâts à {target.name}", ennemies))
+            player.team, message, ennemies))
         if not target.IsAlive():
             list_of_loot = target.DropLoot()
             player.inventory.extend(list_of_loot)

@@ -143,11 +143,11 @@ class ScoreDB:
     def get_leaderboard(cls, db, limit: int = 10) -> List["ScoreDB"]:
         rows = db.execute(
             """
-            SELECT player.name AS player_name,
-                   score."score" AS score
+            SELECT players.name AS player_name,
+                   scores."score " AS score
             FROM scores
             JOIN players ON players.id = scores.id_player
-            ORDER BY scores."score" DESC
+            ORDER BY scores."score " DESC
             LIMIT ?
             """,
             (limit,)
@@ -167,7 +167,7 @@ class ScoreDB:
             else:
                 player_id = player["id"]
             db.execute(
-                "INSERT INTO scores (id_player, score) VALUES (?, ?)",
+                "INSERT INTO scores (id_player, \"score \") VALUES (?, ?)",
                 (player_id, self.score),
             )
         

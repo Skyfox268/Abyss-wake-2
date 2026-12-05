@@ -4,6 +4,7 @@ from rich.columns import Columns
 from rich.layout import Layout
 from typing import Callable
 from affichage import Affichage
+from rich.text import Text
 
 
 OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer", "Sauvegarder et quitter"]
@@ -190,7 +191,7 @@ def VueInfoTour(team: List, event: str, ennemis: List) -> Callable:
     def inner_VueInfoTour(index: int):
         team_box = Affichage.create_info_box(
             titre="Équipe",
-            info="\n".join(str(member) for member in team),
+            info=format_entities(team),
             box_color="blue",
             text_color="white"
         )
@@ -204,7 +205,7 @@ def VueInfoTour(team: List, event: str, ennemis: List) -> Callable:
 
         ennemis_box = Affichage.create_info_box(
             titre="Ennemis",
-            info="\n".join(str(enemy) for enemy in ennemis),
+            info=format_entities(ennemis),
             box_color="red",
             text_color="white"
         )
@@ -335,3 +336,14 @@ def VueQuitter() -> Callable:
 		)
 
 	return inner_VueQuitter
+
+def format_entities(entities) -> Text:
+	texte = Text(justify="center")
+	for i, entity in enumerate(entities):
+		if i:
+			texte.append("\n")
+		texte.append(f"{entity.name} - PV ")
+		style_pv = "bold green" if entity.IsAlive() else "bold red"
+		texte.append(f"{entity.hp}/{entity.max_hp}", style=style_pv)
+		texte.append(f" - ATK {entity.attack} - DEF {entity.defense}")
+	return texte

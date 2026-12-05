@@ -84,7 +84,7 @@ class Affichage:
 
 	@classmethod
 	def create_info_box(cls, titre: str, info: str, box_color: str, text_color: str) -> Panel:
-		texte = Text(info, justify="center", style=text_color)
+		texte = info if isinstance (info, Text) else Text(info, justify="center", style=text_color)
 		return Panel(
 			texte,
 			title=f"[bold {box_color}]✦ {titre} ✦[/]",
