@@ -84,7 +84,8 @@ class Affichage:
 
 	@classmethod
 	def create_info_box(cls, titre: str, info: str, box_color: str, text_color: str) -> Panel:
-		texte = info if isinstance (info, Text) else Text(info, justify="center", style=text_color)
+		texte = info.copy() if isinstance(info, Text) else Text(info, style=text_color, justify="center")
+		texte.justify = "center"
 		return Panel(
 			texte,
 			title=f"[bold {box_color}]✦ {titre} ✦[/]",
@@ -98,7 +99,7 @@ class Affichage:
 	@classmethod
 	def create_select_box(cls, titre: str, items: List, index: int, box_color: str, text_color: str, hover_color: str) -> Panel:
 		texte = Text(justify="center")
-		visible_count = max(1, cls.BOX_HEIGHT - 8)
+		visible_count = max(1, cls.BOX_HEIGHT - 5)
 		max_start = max(0, len(items) - visible_count)
 		start = max(0, min(index - visible_count // 2, max_start))
 		end = min(len(items), start + visible_count)
@@ -108,10 +109,18 @@ class Affichage:
 			fin = "\n" if i < end - 1 else ""
 			if i == index:
 				texte.append("❯ ", style="bold yellow")
-				texte.append(str(item), style=text_color)
+				if isinstance(item, Text):
+					texte.append_text(item)
+				else:
+					texte.append(str(item), style=text_color)
 				texte.append(" ❮", style="bold yellow")
 			else:
-				texte.append(f"   {item}   ", style=text_color)
+				if isinstance(item, Text):
+					texte.append("   ")
+					texte.append_text(item)
+					texte.append("   ")
+				else:
+					texte.append(f"  {item}  ", style=text_color)
 			texte.append(fin)
 		if not items:
 			texte.append("Aucun élément", style=text_color)

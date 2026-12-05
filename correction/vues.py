@@ -77,7 +77,7 @@ def VueInventaire(inventaire: List, team: List) -> Callable:
 		)
 		Team = Affichage.create_info_box(
 			titre="Équipe",
-			info="\n".join(str(member) for member in team),
+			info=format_entities(team),
 			box_color="green",
 			text_color="white"
 		)
@@ -96,7 +96,7 @@ def VueSelectionCibleObjet(objet, team: List) -> Callable:
 
 		selected_box = Affichage.create_select_box(
 			titre=f"Choisir une cible pour {objet}",
-			items=team,
+			items=[format_entity_summary(member) for member in team],
 			index=index,
 			box_color="blue",
 			text_color="white",
@@ -122,7 +122,7 @@ def VueTourJoueur(team: List, perso, ennemis: List) -> Callable:
 	def inner_VueTourJoueur(index: int):
 		selected_box = Affichage.create_info_box(
 			titre=f"Tour du personnage : {perso.name}",
-			info="\n".join(str(member) for member in team),
+			info=format_entities(team),
 			box_color="blue",
 			text_color="white",
 		)
@@ -138,7 +138,7 @@ def VueTourJoueur(team: List, perso, ennemis: List) -> Callable:
 
 		ennemis_box = Affichage.create_info_box(
 			titre="Ennemis",
-			info="\n".join(str(enemy) for enemy in ennemis),
+			info=format_entities(ennemis),
 			box_color="red",
 			text_color="white"
 		)
@@ -157,14 +157,14 @@ def VueChoixCible(team: List, perso, ennemis: List) -> Callable:
 
 		PersoBox = Affichage.create_info_box(
 			titre="Personnage Attaquant",
-			info=str(perso),
+			info=format_entity(perso),
 			box_color="magenta",
 			text_color="white"
 		)
 
 		selected_box = Affichage.create_select_box(
 			titre=f"Choisir une cible pour {perso.name}",
-			items=ennemis,
+			items=[format_entity_summary(enemy) for enemy in ennemis],
 			index=index,
 			box_color="blue",
 			text_color="white",
@@ -223,14 +223,14 @@ def VueSelectionEquipe(team: List, listSelection: List) -> Callable:
     def inner_VueSelectionEquipe(index: int):
         team_box = Affichage.create_info_box(
             titre="Équipe",
-            info="\n".join(str(member) for member in team),
+            info=format_entities(team),
             box_color="blue",
             text_color="white"
         )
 
         selection_box = Affichage.create_select_box(
             titre="Sélection de l'équipe",
-            items=listSelection,
+            items=[format_entity_summary(member) for member in listSelection],
             index=index,
             box_color="magenta",
             text_color="white",
@@ -337,13 +337,45 @@ def VueQuitter() -> Callable:
 
 	return inner_VueQuitter
 
+def format_entity(entity) -> Text:
+	text = Text(justify="center")
+	text.append(f"{entity.name}\n", style="bold")
+	text.append(" • PV ")
+	text.append(f"{entity.hp}/{entity.max_hp}",
+	            style="bold green" if entity.IsAlive() else "bold red")
+	text.append(" • ATK ")
+	text.append(str(entity.attack), style="bold red")
+	text.append(" • DEF ")
+	text.append(str(entity.defense), style="bold cyan")
+
+	if hasattr(entity, "equipement"):
+		noms = ", ".join(item.name for item in entity.equipement) or "Aucun"
+		text.append("\n • Équipement : ", style="bold magenta")
+		text.append(noms)
+
+	if hasattr(entity, "dropables"):
+		noms = ", ".join(item.name for item in entity.dropables) or "Aucun"
+		text.append("\n • Butin : ", style="bold yellow")
+		text.append(noms)
+
+	return text
+
+def format_entity_summary(entity) -> Text:
+	text = Text()
+	text.append(entity.name, style="bold")
+	text.append(" • PV ")
+	text.append(f"{entity.hp}/{entity.max_hp}",
+	            style="bold green" if entity.IsAlive() else "bold red")
+	text.append(" • ATK ")
+	text.append(str(entity.attack), style="bold red")
+	text.append(" • DEF ")
+	text.append(str(entity.defense), style="bold cyan")
+	return text
+
 def format_entities(entities) -> Text:
-	texte = Text(justify="center")
+	text = Text(justify="center")
 	for i, entity in enumerate(entities):
 		if i:
-			texte.append("\n")
-		texte.append(f"{entity.name} - PV ")
-		style_pv = "bold green" if entity.IsAlive() else "bold red"
-		texte.append(f"{entity.hp}/{entity.max_hp}", style=style_pv)
-		texte.append(f" - ATK {entity.attack} - DEF {entity.defense}")
-	return texte
+			text.append("\n")
+		text.append_text(format_entity(entity))
+	return text
