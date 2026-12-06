@@ -143,11 +143,21 @@ class ScoreDB:
     def get_leaderboard(cls, db, limit: int = 5) -> List["ScoreDB"]:
         rows = db.execute(
             """
-            SELECT players.name AS player_name,
-                   s.score AS score
-            FROM saves AS s
-            JOIN players ON players.id = s.id_player
-            ORDER BY s.score DESC
+            SELECT player_name, score
+            FROM (
+                SELECT players.name AS player_name,
+                       saves.score AS score
+                FROM saves
+                JOIN players ON players.id = saves.id_player
+
+                UNION ALL
+
+                SELECT players.name AS player_name,
+                       scores."score " AS score
+                FROM scores
+                JOIN players ON players.id = scores.id_player
+            ) AS runs
+            ORDER BY score DESC
             LIMIT ?
             """,
             (limit,)
@@ -285,6 +295,25 @@ class SaveDB:
         ).fetchone()
         return cls.from_dict(db, row) if row else None
 
+    @classmethod
+    def delete(cls, db, player_name: str) -> None:
+        with db:
+            player = db.execute(
+                "SELECT id FROM players WHERE name = ?", (player_name,),
+            ).fetchone()
+            if player is None:
+                return
+
+            saves = db.execute(
+                "SELECT id FROM saves WHERE id_player = ?", (player["id"],),
+            ).fetchall()
+            for save in saves:
+                cls._clear_save_data(db, save["id"])
+
+            db.execute(
+                "DELETE FROM saves WHERE id_player = ?", (player["id"],),
+            )
+
     def save(self, db) -> None:
         with db:
             player_id = self._get_or_create_player(db)
@@ -314,7 +343,8 @@ class SaveDB:
         )
         return cursor.lastrowid
 
-    def _clear_save_data(self, db, save_id: int) -> None:
+    @staticmethod
+    def _clear_save_data(db, save_id: int) -> None:
         db.execute(
             """
             DELETE FROM save_character_equipements WHERE id_save_character IN (
