@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 from rich.text import Text
 from affichage import Affichage
-from vues import (OPTIONS_TOUR, VueChargerSauvegarde, VueChoixCible, VueGameOver, VueInfoTour,
+from vues import (CATEGORIES_INVENTAIRE, OPTIONS_TOUR, VueCategorieInventaire, VueChargerSauvegarde, VueChoixCible, VueGameOver, VueInfoTour,
                   VueInventaire, VueLeaderboard, VueQuitter, VueSelectionCibleObjet,
-                  VueSelectionEquipe, VueTourJoueur)
+                  VueSelectionEquipe, VueTourJoueur, filtrer_et_trier_inventaire, VueActionObjet, VueInventairePlein)
 from model import (CharacterDB, CharacterSaveDB, Difficulty, MonsterDB, MonsterSaveDB,
                    SaveDB, ScoreDB, VagueDB)
 
@@ -207,10 +207,10 @@ class Character(Entity):
             player.team, message, ennemies))
         if not target.IsAlive():
             list_of_loot = target.DropLoot()
-            player.inventory.extend(list_of_loot)
+            ajoutes = [item for item in list_of_loot if player.AddItem(item)]
             message = f"{target.name} est vaincu !"
-            if list_of_loot:
-                message += f"\n{self.name} récupère : {', '.join(item.name for item in list_of_loot)}"
+            if ajoutes:
+                message += f"\n{self.name} récupère : {', '.join(item.name for item in ajoutes)}"
             Affichage.display_vue(VueInfoTour(player.team, message, ennemies))
         return True
 
@@ -244,6 +244,8 @@ class Character(Entity):
 
 
 class Player:
+    MAX_INVENTORY = 15 # Limite de l'inventaire du joueur
+
     def __init__(self, name: str, score: int, team: List[Character], inventory: List[Item]):
         self.name = name
         self.score = score
@@ -283,13 +285,29 @@ class Player:
 
     def CheckInventory(self) -> bool:
         """Retourne True si un objet a été utilisé."""
-        index_of_selection = Affichage.display_vue(
-            VueInventaire(self.inventory, self.team), len(self.inventory))
-        if index_of_selection is None or len(self.inventory) == 0:
+        if not self.inventory:
+            Affichage.display_vue(VueInventaire([], self.team), 1)
             return False
-        selected_item = self.inventory[index_of_selection]
-        return self.UseItem(selected_item)
-
+        categories = list(CATEGORIES_INVENTAIRE.keys())
+        while True:
+            cat_index = Affichage.display_vue(VueCategorieInventaire(self.inventory), len(categories))
+            if cat_index is None:
+                return False
+            categorie = categories[cat_index]
+            items_filtres = filtrer_et_trier_inventaire(self.inventory, categorie)
+            index_of_selection = Affichage.display_vue(
+                VueInventaire(items_filtres, self.team, titre=f"Inventaire - {categorie}"), len(items_filtres))
+            if index_of_selection is None or not items_filtres:
+                continue
+            selected_item = items_filtres[index_of_selection]
+            action = Affichage.display_vue(VueActionObjet(selected_item), 2)
+            if action is None:
+                continue
+            if action == 1:
+                self.RemoveItem(selected_item)
+                continue
+            return self.UseItem(selected_item)
+        
     def UseItem(self, item: Item) -> bool:
         index_of_selection = Affichage.display_vue(
             VueSelectionCibleObjet(item, self.team), len(self.team))
@@ -307,6 +325,27 @@ class Player:
             item.Use(selected_character)
         else:
             raise ValueError(f"Item de type inconnu : {type(item)}")
+        return True
+
+    def RemoveItem(self, item: Item) -> None:
+        if item in self.inventory:
+            self.inventory.remove(item)
+
+    def AddItem(self, item: Item) -> bool:
+        if len(self.inventory) < self.MAX_INVENTORY:
+            self.inventory.append(item)
+            return True
+
+        choix = Affichage.display_vue(
+            VueInventairePlein(item, self.inventory),
+            len(self.inventory) + 1,
+        )
+        if choix is None or choix == 0:
+            return False
+
+        objet_a_supprimer = self.inventory[choix - 1]
+        self.RemoveItem(objet_a_supprimer)
+        self.inventory.append(item)
         return True
 
     def ImproveScore(self, turn: int):

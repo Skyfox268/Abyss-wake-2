@@ -11,7 +11,23 @@ OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer", "Sauvegarder et quitt
 OPTIONS_ECRAN_TITRE = ["Nouvelle Partie",
                        "Charger Partie", "Leaderboard", "Quitter"]
 OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
-
+CATEGORIES_INVENTAIRE  = {
+	"Equipements": {"armure", "accessoire"},
+	"Armes": {"arme"},
+	"Soins": {"consommable"},
+}
+ORDRE_RARETE = {
+	"légendaire": 0,
+	"épique": 1,
+	"rare": 2,
+	"commune": 3,
+}
+COULEURS_RARETE = {
+    "commune": "white",
+    "rare": "cyan",
+    "épique": "magenta",
+    "légendaire": "yellow",
+}
 
 def create_columns(cols) -> Layout:
 	layout = Layout()
@@ -28,17 +44,31 @@ def create_columns(cols) -> Layout:
 
 	return layout
 
+def filtrer_et_trier_inventaire(inventaire: List, categorie: str) -> List:
+	types_autorises = CATEGORIES_INVENTAIRE.get(categorie)
+	if types_autorises is None:
+		items = list(inventaire)
+	else:
+		items = [item for item in inventaire if item.item_type in types_autorises]
+	return sorted(
+		items,
+		key=lambda item: (ORDRE_RARETE.get(item.rarity, 99), item.name)
+	)
 
-def details_objet(objet) -> str:
-	lignes = [
-		objet.name,
-		f"Type : {objet.item_type}",
-		f"Rareté : {objet.rarity}",
-	]
+def formater_item_colore(item) -> Text:
+	couleur = COULEURS_RARETE.get(item.rarity, "white")
+	return Text(item.name, style=couleur)
+
+def details_objet(objet) -> Text:
+	couleur = COULEURS_RARETE.get(objet.rarity, "white")
+	texte = Text()
+	texte.append(f"{objet.name}\n", style=f"bold {couleur}")
+	texte.append(f"Type : {objet.item_type}\n")
+	texte.append("Rareté : ")
+	texte.append(f"{objet.rarity}\n", style=f"bold {couleur}")
 	for stat, valeur in objet.stats.items():
-		lignes.append(f"{stat} : {valeur:+d}")
-	return "\n".join(lignes)
-
+		texte.append(f"{stat} : {valeur:+d}\n")
+	return texte
 
 def details_sauvegarde(sauvegarde) -> str:
 	lignes = [f"Joueur : {sauvegarde.player_name}", f"Score : {sauvegarde.score}",
@@ -51,17 +81,35 @@ def details_sauvegarde(sauvegarde) -> str:
 	lignes += [objet.name for objet in sauvegarde.inventaire] or ["Vide"]
 	return "\n".join(lignes)
 
+def VueCategorieInventaire(inventaire: List) -> Callable:
+	noms_categories = list(CATEGORIES_INVENTAIRE.keys())
+	options = [
+		f"{cat} ({len(filtrer_et_trier_inventaire(inventaire, cat))})"
+		for cat in noms_categories
+	]
 
-def VueInventaire(inventaire: List, team: List) -> Callable:
-	def create_details_info(index: int) -> str:
+	def inner_VueCategorieInventaire(index: int):
+		return Affichage.create_select_box(
+			titre="Catégories d'inventaire",
+			items=options,
+			index=index,
+			box_color="blue",
+			text_color="white",
+			hover_color="yellow",
+		)
+
+	return inner_VueCategorieInventaire
+
+def VueInventaire(inventaire: List, team: List, titre: str = "Inventaire") -> Callable:
+	def create_details_info(index: int) -> Text | str:
 		if not inventaire:
 			return "Inventaire vide"
 		return details_objet(inventaire[index])
 
 	def inner_VueInventaire(index: int):
 		selected_box = Affichage.create_select_box(
-			titre="Inventaire",
-			items=inventaire,
+			titre=titre,
+			items=[formater_item_colore(item) for item in inventaire],
 			index=index,
 			box_color="blue",
 			text_color="white",
@@ -339,6 +387,53 @@ def VueQuitter() -> Callable:
 		)
 
 	return inner_VueQuitter
+
+def VueActionObjet(objet) -> Callable:
+	options = ["Utiliser / Equiper", "Supprimer de l'inventaire"]
+
+	def inner_VueActionObjet(index: int):
+		menu = Affichage.create_select_box(
+			titre=f"Action pour {objet.name}",
+			items=options,
+			index=index,
+			box_color="blue",
+			text_color="white",
+			hover_color="yellow"
+		)
+		details = Affichage.create_info_box(
+			titre="Détails de l'objet",
+			info=details_objet(objet),
+			box_color="magenta",
+			text_color="white"
+		)
+		return create_columns([menu, details])
+	return inner_VueActionObjet
+
+def VueInventairePlein(nouvel_objet, inventaire: List) -> Callable:
+	#Index 0 refuser le nouvel objet, index 1 a n = remplacer l'objet correspondant dans l'inventaire
+	options = [Text(f"Laisser {nouvel_objet.name}", style="bold red")] + [
+		formater_item_colore(item) for item in inventaire
+	]
+
+	def inner_VueInventairePlein(index: int):
+		select_box = Affichage.create_select_box(
+			titre="Inventaire plein ! Remplacer un objet de l'inventaire ?",
+			items=options,
+			index=index,
+			box_color="blue",
+			text_color="white",
+			hover_color="yellow"
+		)
+		objet_affiche = nouvel_objet if index == 0 else inventaire[index - 1]
+		titre_details = "Nouvel objet" if index == 0 else "Objet à remplacer"
+		details = Affichage.create_info_box(
+			titre=titre_details,
+			info=details_objet(objet_affiche),
+			box_color="magenta",
+			text_color="white"
+		)
+		return create_columns([select_box, details])
+	return inner_VueInventairePlein
 
 def format_entity(entity) -> Text:
 	text = Text(justify="center")
